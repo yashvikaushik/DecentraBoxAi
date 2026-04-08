@@ -40,6 +40,8 @@ from routes.chain import router as chain_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+
+    #demo changes
     """Startup / shutdown lifecycle."""
     # Validate that API key is set
     if not os.getenv("OPENAI_API_KEY"):
