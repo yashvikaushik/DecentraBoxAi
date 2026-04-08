@@ -1,0 +1,44 @@
+# 🔐 Environment variables
+.env
+
+# 🐍 Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# 📦 Virtual environment
+venv/
+.env/
+.venv/
+
+# 🧠 VS Code
+.vscode/
+
+# 🍎 Mac system files
+.DS_Store
+
+# 📄 Logs
+*.log
+
+# 🧪 Test / temp files
+*.sqlite3
+*.db
+
+# 📦 Build / dist
+build/
+dist/
+*.egg-info/
+
+# 🔑 Secrets
+*.pem
+*.key
+
+# 🧠 LangChain cache (if created later)
+.langchain/
+
+# 📊 embeddings / vector stores (optional)
+*.faiss
+*.pkl
+*.jsonl
+vectorstore/
