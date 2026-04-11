@@ -11,11 +11,32 @@ import requests
 logger = logging.getLogger(__name__)
 
 
+MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024  # 50 MB hard limit
+
+
 def fetch_file_bytes(signed_url: str) -> bytes:
     """Download file bytes from a Pinata signed URL."""
-    response = requests.get(signed_url, timeout=30)
+    response = requests.get(signed_url, timeout=30, stream=True)
     response.raise_for_status()
-    return response.content
+
+    content_length = response.headers.get("Content-Length")
+    if content_length and int(content_length) > MAX_FILE_SIZE_BYTES:
+        raise ValueError(
+            f"File too large: {int(content_length) / (1024*1024):.1f} MB "
+            f"(limit is {MAX_FILE_SIZE_BYTES // (1024*1024)} MB)"
+        )
+
+    chunks = []
+    total = 0
+    for chunk in response.iter_content(chunk_size=1024 * 1024):
+        total += len(chunk)
+        if total > MAX_FILE_SIZE_BYTES:
+            raise ValueError(
+                f"File exceeds {MAX_FILE_SIZE_BYTES // (1024*1024)} MB limit during download"
+            )
+        chunks.append(chunk)
+
+    return b"".join(chunks)
 
 
 def extract_text_from_pdf(file_bytes: bytes) -> str:
