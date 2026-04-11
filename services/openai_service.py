@@ -206,7 +206,7 @@ def answer_rag_query(question: str, context_blocks: list[str]) -> dict:
     Answer a natural language question about the user's files.
     Returns: { answer: str, files_referenced: list[str], confidence: str }
     """
-    llm = _get_llm_text(temperature=0.5)
+    llm = _get_llm(temperature=0.5)
 
     system = """You are an intelligent file assistant for DecentraBox, a decentralized file storage system.
 You have access to a user's files and their complete blockchain access history.
@@ -214,8 +214,12 @@ The blockchain history is tamper-proof and permanent.
 Answer the user's question based on the files and history provided.
 Be specific — mention filenames, wallet addresses, and dates when relevant.
 If you detect suspicious patterns (like a file being accessed many times in a short period), point it out.
-At the end of your answer, on a new line, list the filenames you referenced as:
-FILES_REFERENCED: filename1.pdf, filename2.docx"""
+Return ONLY valid JSON in this format:
+{
+  "answer": "your full answer here",
+  "files_referenced": ["filename1.pdf", "filename2.docx"],
+  "confidence": "high" or "medium" or "low"
+}"""
 
     combined_context = "\n\n---\n\n".join(context_blocks)
 
@@ -226,22 +230,15 @@ My files and their history:
 
     try:
         response = llm.invoke([SystemMessage(content=system), HumanMessage(content=user)])
-        full_answer = response.content.strip()
-
-        # Parse out files_referenced if model included them
-        files_referenced = []
-        answer_text = full_answer
-
-        if "FILES_REFERENCED:" in full_answer:
-            parts = full_answer.split("FILES_REFERENCED:")
-            answer_text = parts[0].strip()
-            files_str = parts[1].strip()
-            files_referenced = [f.strip() for f in files_str.split(",") if f.strip()]
-
+        result = json.loads(response.content)
+        files_referenced = result.get("files_referenced", [])
+        confidence = result.get("confidence", "medium").lower()
+        if confidence not in {"high", "medium", "low"}:
+            confidence = "medium"
         return {
-            "answer": answer_text,
+            "answer": result.get("answer", ""),
             "files_referenced": files_referenced,
-            "confidence": "high" if files_referenced else "medium",
+            "confidence": confidence,
         }
     except Exception as e:
         logger.error(f"RAG query failed: {e}")
@@ -332,12 +329,14 @@ def should_fetch_full_content(question: str) -> bool:
     Answer ONLY YES or NO.
     """
 
-    response = client.chat.completions.create(
-        model="gpt-4o-mini",
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0
-    )
-
-    answer = response.choices[0].message.content.strip().lower()
-
-    return "yes" in answer
+    try:
+        response = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0
+        )
+        answer = response.choices[0].message.content.strip().lower()
+        return "yes" in answer
+    except Exception as e:
+        logger.warning(f"should_fetch_full_content failed, defaulting to False: {e}")
+        return False
