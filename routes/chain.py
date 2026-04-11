@@ -37,7 +37,14 @@ def _format_events(events: list[BlockchainEvent]) -> str:
             ts = datetime.fromisoformat(event.timestamp)
             formatted_ts = ts.strftime("%B %d %Y at %H:%M")
         except Exception:
-            formatted_ts = event.timestamp  # fallback to raw
+            # If raw timestamp looks like a Unix epoch, convert it
+            try:
+                epoch = float(event.timestamp)
+                from datetime import timezone
+                ts = datetime.fromtimestamp(epoch, tz=timezone.utc)
+                formatted_ts = ts.strftime("%B %d %Y at %H:%M UTC")
+            except (ValueError, OSError):
+                formatted_ts = event.timestamp  # fallback to raw as last resort
 
         # Human-friendly action descriptions
         action = event.action.upper()
