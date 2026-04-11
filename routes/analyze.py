@@ -21,12 +21,13 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 # Safe fallback response — returned on any failure
-EMPTY_RESPONSE = AnalyzeResponse(
-    summary="",
-    tags=[],
-    pii_detected=False,
-    pii_warning=None,
-)
+def _empty_response() -> AnalyzeResponse:
+    return AnalyzeResponse(
+        summary="",
+        tags=[],
+        pii_detected=False,
+        pii_warning=None,
+    )
 
 
 @router.post("/analyze", response_model=AnalyzeResponse)
@@ -49,14 +50,14 @@ async def analyze_file(request: AnalyzeRequest) -> AnalyzeResponse:
         logger.info(f"[/analyze] Fetched {len(file_bytes)} bytes from IPFS")
     except Exception as e:
         logger.error(f"[/analyze] Failed to fetch file: {e}")
-        return EMPTY_RESPONSE
+        return _empty_response()
 
     # ── Step 2: Extract text ──────────────────────────────────────────────────
     try:
         content, is_image = extract_text(request.mimeType, file_bytes)
     except Exception as e:
         logger.error(f"[/analyze] Text extraction failed: {e}")
-        return EMPTY_RESPONSE
+        return _empty_response()
 
     # ── Step 3 + 4: PII detection + summarization ─────────────────────────────
     try:
@@ -68,14 +69,14 @@ async def analyze_file(request: AnalyzeRequest) -> AnalyzeResponse:
             # Text path
             if not content.strip():
                 logger.warning(f"[/analyze] Empty text extracted for {request.filename}")
-                return EMPTY_RESPONSE
+                return _empty_response()
 
             pii_result = detect_pii(content)
             summary_result = summarize_and_tag(content)
 
     except Exception as e:
         logger.error(f"[/analyze] AI analysis failed: {e}")
-        return EMPTY_RESPONSE
+        return _empty_response()
 
     # ── Step 5: Build and return response ────────────────────────────────────
     response = AnalyzeResponse(
