@@ -119,14 +119,11 @@ async def rag_query(request: RagRequest) -> RagResponse:
         if needs_content:
             try:
                 file_bytes = fetch_file_bytes(file.signedUrl)
-                content, is_image = extract_text(
-                    # We don't have mimeType in FileContext — guess from filename
-                    _guess_mime_from_filename(file.filename),
-                    file_bytes
-                )
+                guessed_mime = _guess_mime_from_filename(file.filename)
+                logger.info(f"[/rag/query] Guessed mime '{guessed_mime}' for {file.filename}")
+                content, is_image = extract_text(guessed_mime, file_bytes)
                 if not is_image:
                     full_text = content
-                # Skip images for content-based RAG (no vision in loop)
             except Exception as e:
                 logger.warning(f"[/rag/query] Could not fetch content for {file.filename}: {e}")
 
