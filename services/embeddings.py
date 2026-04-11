@@ -69,10 +69,6 @@ def find_relevant_files(question: str, files: list[dict], top_k: int = 5) -> lis
     if not files:
         return []
 
-    # If very few files, skip embedding overhead
-    if len(files) <= top_k:
-        return files
-
     try:
         model = _get_embeddings_model()
 
